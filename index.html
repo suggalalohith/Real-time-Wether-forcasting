@@ -1,0 +1,148 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Analytics — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="assets/vendor/chart.umd.min.js"></script>
+</head>
+<body class="theme-dark">
+  <div class="atmosphere" aria-hidden="true">
+    <div class="atmosphere__glow atmosphere__glow--1"></div>
+    <div class="atmosphere__glow atmosphere__glow--2"></div>
+    <div class="atmosphere__gradient"></div>
+    <div class="atmosphere__sun"></div>
+    <div class="atmosphere__clouds"></div>
+    <div class="atmosphere__rain"></div>
+    <div class="atmosphere__snow"></div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary">
+      <div class="sidebar__logo" title="Weather Analytics">◈</div>
+      <nav class="sidebar__nav">
+        <button type="button" class="sidebar__btn is-active" title="Dashboard" aria-current="page">
+          <span class="sidebar__icon" aria-hidden="true">⌂</span>
+        </button>
+        <button type="button" class="sidebar__btn" title="Temperature trend" id="sidebarScrollChart">
+          <span class="sidebar__icon" aria-hidden="true">▤</span>
+        </button>
+        <button type="button" class="sidebar__btn" title="World map" id="sidebarScrollMap">
+          <span class="sidebar__icon" aria-hidden="true">🗺</span>
+        </button>
+        <button type="button" class="sidebar__btn" title="Theme" id="btnThemeSidebar">
+          <span class="sidebar__icon theme-icon theme-icon--sun" aria-hidden="true">☀</span>
+          <span class="sidebar__icon theme-icon theme-icon--moon" aria-hidden="true">☾</span>
+        </button>
+      </nav>
+      <button type="button" class="sidebar__btn sidebar__btn--bottom" title="Use my location" id="btnLocate">
+        <span class="sidebar__icon" aria-hidden="true">◎</span>
+      </button>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <div class="top-header__titles">
+          <h1 class="top-header__title">Weather Analytics</h1>
+          <p class="top-header__subtitle">Real-time conditions &amp; 10-day outlook</p>
+        </div>
+        <div class="top-header__controls">
+          <label class="sr-only" for="cityInput">Search city</label>
+          <div class="search-pill">
+            <span class="search-pill__icon" aria-hidden="true">⌕</span>
+            <input type="search" id="cityInput" class="search-pill__input" placeholder="Search city…" autocomplete="off" />
+            <button type="button" class="btn btn--primary btn--sm" id="btnSearch">Search</button>
+          </div>
+          <button type="button" class="icon-chip" title="Notifications" aria-label="Notifications">
+            <span aria-hidden="true">🔔</span>
+          </button>
+          <div class="avatar" title="Profile" role="img" aria-label="User">W</div>
+        </div>
+      </header>
+
+      <div class="loader-overlay" id="loader" hidden>
+        <div class="loader-overlay__box">
+          <div class="loader__spinner"></div>
+          <p class="loader__text">Fetching weather…</p>
+        </div>
+      </div>
+
+      <p class="error-msg" id="errorMsg" role="alert" hidden></p>
+
+      <main class="dashboard" id="dashboard">
+        <div class="dashboard__row dashboard__row--top">
+          <section class="glass-card glass-card--hero animate-in" id="heroPanel">
+            <div class="hero-weather" id="weatherBox">
+              <p class="placeholder-text">Search a city or use your location for live weather.</p>
+            </div>
+          </section>
+
+          <div class="dashboard__col-right">
+            <section class="glass-card glass-card--chart animate-in" id="sectionChart">
+              <div class="card-head">
+                <h2 class="card-head__title">Temperature trend</h2>
+                <span class="card-head__badge">10 days</span>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="tempChart" height="140"></canvas>
+              </div>
+            </section>
+
+            <section class="glass-card glass-card--insight animate-in" id="insightPanel">
+              <p class="insight__label">Today at a glance</p>
+              <p class="insight__value" id="insightValue">—</p>
+              <p class="insight__hint" id="insightHint">Sunrise &amp; sunset load with your forecast.</p>
+              <div class="insight__spark" id="insightSpark" aria-hidden="true"></div>
+            </section>
+
+            <section class="glass-card glass-card--air animate-in" id="sectionAir">
+              <p class="air__label">Air quality</p>
+              <p class="air__value" id="airValue">—</p>
+              <p class="air__hint" id="airHint">US AQI and PM2.5 for the selected location.</p>
+              <div class="air__chips" aria-label="Air quality details">
+                <span class="air-chip"><span class="air-chip__k">PM2.5</span> <strong id="airPm25">—</strong></span>
+                <span class="air-chip"><span class="air-chip__k">Ozone</span> <strong id="airOzone">—</strong></span>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <section class="glass-card glass-card--forecast animate-in">
+          <div class="card-head card-head--row">
+            <h2 class="card-head__title">10-day forecast</h2>
+            <span class="card-head__muted">Daily highs, lows &amp; conditions</span>
+          </div>
+          <div class="forecast-grid" id="forecast" aria-label="10 day forecast grid"></div>
+        </section>
+
+        <section class="glass-card glass-card--map animate-in" id="sectionMap">
+          <div class="card-head card-head--row">
+            <h2 class="card-head__title">Global weather map</h2>
+            <span class="card-head__muted">Temperature &amp; condition at major cities — click a marker</span>
+          </div>
+          <div class="map-wrap" id="mapWrap">
+            <div id="map" class="map" role="application" aria-label="World weather map"></div>
+
+            <div class="map-loading" id="mapLoading" hidden>
+              <div class="loader__spinner"></div>
+              <p class="map-loading__text">Loading map weather…</p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Data <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> · Map © OpenStreetMap / CARTO</span>
+      </footer>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="script.js"></script>
+</body>
+</html>
